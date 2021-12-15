@@ -1,0 +1,1 @@
+> 📘 This document will help you get started with the _Content Gateway_ codebase.
