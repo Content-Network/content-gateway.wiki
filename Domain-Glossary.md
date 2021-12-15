@@ -1,0 +1,1 @@
+> 📘 This document contains the list of _domain terms_ that we use in this project.
