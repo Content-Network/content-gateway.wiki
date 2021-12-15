@@ -5,4 +5,4 @@
 
 ### ⚙ Projects
 
-- [Content Gateway API]
+- [Content Gateway API](Content-Gateway-API)
