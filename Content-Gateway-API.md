@@ -2,7 +2,7 @@
 
 The **production** version of _Content Gateway_ is available [here](https://prod-content-gateway-api.herokuapp.com/).
 
-If you'd like to integrate your project with the API this is the URL you'd want to use. If you want to learn how to create a _data loader_ then go [here](../content-gateway-loader/README.md).
+If you'd like to integrate your project with the API this is the URL you'd want to use. If you want to learn how to create a _data loader_ then go [here](Creating-a-Loader).
 
 If you'd like to _consume_ data, then read on.
 
