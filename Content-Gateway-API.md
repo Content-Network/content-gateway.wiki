@@ -1,0 +1,1 @@
+> 📘 This is the documentation for the _Content Gateway_ __API__ project.
