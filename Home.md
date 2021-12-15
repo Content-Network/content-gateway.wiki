@@ -1,5 +1,3 @@
-# Content Gateway
-
 This is the _wiki_ for the **Content Gateway** monorepo. You can follow the links below to learn more.
 
 -   [Content Gateway API][cg-api-project]: central storage module for both *schema*s and _data_.
