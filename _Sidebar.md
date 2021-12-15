@@ -7,3 +7,4 @@
 
 - [Content Gateway API](Content-Gateway-API)
 - [Content Gateway Loader](Content-Gateway-Loader)
+- [Content Gateway SDK](Content-Gateway-SDK)
