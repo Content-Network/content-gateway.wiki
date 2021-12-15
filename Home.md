@@ -11,7 +11,9 @@ You can also check the _Tutorials_ section on the right to get started with _Con
 You'll see some emojis scattered around the documentation and each one has a meaning:
 
 > 📗: Informative comment. Not terribly important to read, but useful.
+
 > 📙: Important comment. These are usually about something that can blow up in your face.
+
 > 📘: Article summary
 
 These are always in a
