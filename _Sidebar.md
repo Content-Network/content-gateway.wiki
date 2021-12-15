@@ -1,3 +1,5 @@
+[Home](Home)
+
 ### 📔 Tutorials
 
 - [Getting Started](Getting-Started)
