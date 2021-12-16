@@ -5,10 +5,10 @@
 - [Getting Started](Getting-Started)
 - [How to Create a Loader](Creating-a-Loader)
 
-### ⚙ Projects
+### ⚙ Components
 
-- [GraphQL (consumer) API](CGA-Consumer)
-- [REST (producer) API](CGA-Producer)
+- [GraphQL (consumer) API](GraphQL-(consumer)-API)
+- [REST (producer) API](REST-(producer)-API)
 - [Content Gateway Loader](Content-Gateway-Loader)
 - [Content Gateway SDK](Content-Gateway-SDK)
 

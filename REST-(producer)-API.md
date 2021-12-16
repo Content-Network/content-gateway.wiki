@@ -1,4 +1,4 @@
-> 📘 This is the documentation for the _Content Gateway_ __API__ project.
+> 📘 This is the documentation for the _producer_ side (where you _send_ the data) of the _Content Gateway_ __API__.
 
 The **production** version of _Content Gateway_ is available [here](https://prod-content-gateway-api.herokuapp.com/).
 
