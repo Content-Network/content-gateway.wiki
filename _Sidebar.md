@@ -7,7 +7,8 @@
 
 ### ⚙ Projects
 
-- [Content Gateway API](Content-Gateway-API)
+- [GraphQL (consumer) API](CGA-Consumer)
+- [REST (producer) API](CGA-Producer)
 - [Content Gateway Loader](Content-Gateway-Loader)
 - [Content Gateway SDK](Content-Gateway-SDK)
 
