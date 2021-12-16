@@ -1,8 +1,9 @@
-This is the _wiki_ for the **Content Gateway** monorepo. You can follow the links below to learn more:
+This is the _wiki_ for the **Content Gateway** monorepo. These are the main components of _Content Gateway_, follow the links to learn more.
 
--   [GraphQL API](Content-Gateway-API-): central storage module for _Content Gateway_. This is the API that you will use to consume data from CG.
--   [Content Gateway Loader](Content-Gateway-Loader): module responsible for implementing the _pull_ integration mechanism (eg: when we load data from external systems)
--   [Content Gateway SDK](Content-Gateway-SDK): library package responsible for implementing the _push_ integration mechanism (eg: when you send the data to the CG API).
+- [GraphQL (consumer) API](GraphQL-(consumer)-API): If you'd like to _query_ the data that's stored in _Content Gateway_ this is where you can learn more.
+- [Content Gateway Loader](Content-Gateway-Loader): Check this out if you want to _send_ data to _Content Gateway_ by consuming content from an API _(GraphQL or HTTP)_.
+- [Content Gateway SDK](Content-Gateway-SDK): The _Content Gateway_ __SDK__ wraps the _Content Gateway_ _API_ in a nice library and it also gives you some nice utilities for integration.
+- [REST (producer) API](REST-(producer)-API): Go here if you'd like to _send_ (push) data to _Content Gateway_.
 
 You can also check the _Tutorials_ section on the right to get started with _Content Gateway_.
 
