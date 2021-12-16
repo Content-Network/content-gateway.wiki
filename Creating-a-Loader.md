@@ -4,62 +4,150 @@
 
 This project is all about getting data from an external data source into the _Content Gateway_.
 
-In order to do this we're going to write `DataLoader`s. Let's take a look at how a `DataLoader` works:
+The _Content Gateway Loader_ has a `JobScheduler` that will automatically schedule and execute all data loaders that it is in charge of.
+
+Now let's take a look at how a `DataLoader` works by looking at the actual definitions:
 
 ```ts
+/**
+ * Contains the necessary information for initializing a loader.
+ */
 export type InitContext = {
+    /**
+     * You can use the client to register schemas and send data.
+     */
     client: ContentGatewayClientV1;
-    jobScheduler: JobScheduler;
-    jobRepository: JobRepository;
+    /**
+     * You can use this object to store and retrieve Jobs, and to
+     * register new loaders.
+     */
+    jobs: Jobs;
 };
 
+/**
+ * Contains the data that's necessary for loading data.
+ */
 export type LoadContext = {
+    /**
+     * This is where we "left off" after the last loading. A cursor
+     * is an opaque string that is usually a sequential id or a timestamp.
+     */
     cursor?: string;
+    /**
+     * The number of items to load.
+     */
     limit: number;
 };
 
+
+/**
+ * The result of the loading operation. After `load` is
+ * finished all the records that were loaded are transformed
+ * into a the type `T` by
+ */
 export type LoadingResult<T> = {
+    /**
+     * The records that were loaded and transformed.
+     */
     data: T[];
+    /**
+     * The cursor that was used to load the records.
+     */
     cursor: string;
 };
 
+/**
+ * Contains all the objects that can be necessary for
+ * saving data.
+ */
 export type SaveContext<T> = {
+    /**
+     * The current Job that is being executed.
+     */
     currentJob: Job;
+    /**
+     * Can be used to interact with the Content Gateway API.
+     */
     client: ContentGatewayClientV1;
-    jobScheduler: JobScheduler;
+    /**
+     * You can use this object to store and retrieve Jobs, and to
+     * register new loaders.
+     */
+    jobs: Jobs;
+    /**
+     * The result of the loading operation.
+     */
     loadingResult: LoadingResult<T>;
 };
 
+/**
+ * A {@link DataLoader} implements a 2-phase loading mechanism with an optional
+ * initialization. The steps are the following:
+ * - initialize: this is where you can set the loader up. This usually means that
+ *   you register the data type you want to load with the Content Gateway API
+ * - load: this is where you load the data from an external data source and convert
+ *   it to the type `T` (the one you registered)
+ * - save: this is where you save the data to the Content Gateway API and reschedule
+ *   the next job if necessary.
+ */
 export interface DataLoader<T> {
     info: SchemaInfo;
+    /**
+     * Initializes this loader. This will be called once each time
+     * the application starts.
+     */
     initialize: (deps: InitContext) => TE.TaskEither<ProgramError, void>;
+    /**
+     * Loads data from the data source asynchronously, and transforms the
+     * data into the type `T`. This is the type that should be reigstered
+     * with the Content Gateway.
+     */
     load: (deps: LoadContext) => TE.TaskEither<ProgramError, LoadingResult<T>>;
+    /**
+     * Sends the data to the Content Gateway API asynchronously.
+     * If you want to schedule a next job you can return a {@link JobDescriptor}
+     * with the necessary information.
+     */
     save: (
         deps: SaveContext<T>
     ) => TE.TaskEither<ProgramError, JobDescriptor | undefined>;
 }
 ```
 
-Each loader works with a specific _schema_ (this is what we represent by the `info: SchemaInfo` property). When a loader is created `initialize` will be called.
+Each loader works with a specific _schema_ (this is what we represent by the `info: SchemaInfo` property). When a loader is created `initialize` will be called by the job scheduler.
 
-In this function you'll have access to the `ContentGatewayClient` (to register your data structures) and the `JobScheduler` (to schedule jobs).
+In this function you'll have access to the `ContentGatewayClient` (to register your data structures) and the `Jobs` object (to schedule jobs).
 
 Whenever a scheduled job runs `load` will be called. This function is responsible for loading data from the external data source using the given `cursor` and `limit`.
 
 > 📗 A `cursor` is an opaque string that represents where we "left off" after the last loading. More on this later.
 
-After `load` returns `save` is called. This function is responsible for deciding what to do with the data that was `load`ed (usually it sends the data to _Content Gateway_).
+After `load` returns `save` is called. This function is responsible for deciding what to do with the data that was `load`ed (usually it sends the data to _Content Gateway API_).
 
 Note that you don't have to schedule the next run of this job yourself, you just have to return a new `JobDescriptor` if you want to run the same loader again (which you probably want).
 
 This construct is useful for throttling: you can decide after each run when to run the next one. The `JobDescriptor` is very simple:
 
 ```ts
+/**
+ * Contains the metadata for a scheduled job.
+ */
 export type JobDescriptor = {
     readonly info: SchemaInfo;
+    /**
+     * The date and time when the job should run
+     */
     readonly scheduledAt: Date;
-    readonly scheduleMode: ScheduleMode;
+    readonly scheduleMode: ScheduleMode,
+    /**
+     * The cursor is an opaque string (a timestamp or a block time in our case)
+     * that represents the point where we "left off" since the last batch was loaded.
+     * More info [here](http://mysql.rjweb.org/doc.php/pagination).
+     */
     readonly cursor: string;
+    /**
+     * The amount of records to load.
+     */
     readonly limit: number;
 };
 ```
@@ -78,7 +166,9 @@ Now let's take a look at how a loader can be implemented.
 
 Loaders reside _(for now)_ in the `libs/domain/feature-loaders` folder. For each loader you'll have to consider what namespace to use. For example if you want to write a loader for loading POAPs it would make sense ot create a `poap-token` folder.
 
-In this exmple we're going to write a simple integration for loading \_Bankless Token Account_s.
+In this exmple we're going to write a simple integration for loading _Bankless Token Account_s.
+
+> 📙 You can put this file in the `libs/domain/feature-loaders/poap-token` folder under the name `TestLoader.ts`. This is what we'll refer to later.
 
 Since we're going to send data to the _Content Gateway_ we need to declare the structure of the data that we're sending:
 
@@ -109,6 +199,8 @@ class Account {
 For every type you want to send to _Content Gateway_ (CG for short) you'll need to create a `class` and add metadata using decorators to it.
 
 For the "root" type you'll have to use `@Data` witht he `SchemaInfo` object (namespace, name, version.)
+
+> 📗 This `SchemaInfo` object uniquely identifies your schema in the global CG schema registry. `namespace` is necessary to prevent name collisions with other integrations. Schemas are also versioned, to prevent adding breaking changes to your data (in fact you'll get an error if you try to register a schema with the same info that has breaking changes).
 
 There are a bunch of decorators you can use depending on what kind of data you're working with.
 
@@ -398,19 +490,54 @@ protected extractCursor(accounts: BANKAccounts) {
 
 This is a _best effort_ implementation that will return the `lastTransactionTimestamp` if there are any records in the `accounts` array. If there are no records, it will return the default `DEFAULT_CURSOR` value (`"0"`).
 
-Now let's take a look at how all of this works: when the loader is `initialize`d the base class will wire together all the metadtata we provided (cocec, type, etc).
+Now let's take a look at how all of this works: when the loader is `initialize`d the base class will wire together all the metadtata we provided (codec, type, etc).
 
 Then when load is called it will use our `query` and `mapResult` implementation to map the results that we received.
 
 Finally, it will decide what to do next based on whether we have a cursor or not.
 
+### Putting it Together
+
+Now in order to haven an actual working loader we need to add it to the list of loaders. For this we should create a handy function that can create this loader from scratch:
+
+```ts
+import { createGraphQLClient } from "@shared/util-data";
+
+export const createBANKTransferLoader: () => BANKAccountLoader = () =>
+    new BANKAccountLoader(createGraphQLClient(URL));
+```
+
+> 📗 Note that CG comes with its own _GraphQL_ client implementation that we can create by using `createGraphQLClient`. It takes an `URL` as a parameter.
+
+The `feature-loaders` package has a `loaders.ts` file in the root (`src`) folder. This is where we need to add our loader:
+
+```ts
+/**
+ * 📗 Note for developers: this is where you should add your loader(s).
+ */
+export const createLoaders = (apiKeys: ApiKeys) =>
+    [
+        createBanklessAcademyCourseLoader(),
+        createBountyLoader(),
+        createBanklessPodcastLoader(apiKeys.youtubeApiKey),
+        createBanklessWebsitePostLoader(apiKeys.ghostApiKey),
+        createBANKAccountLoader(),
+        createBANKTransactionLoader(),
+        createBANKTransferLoader(), // <-- This is our loader
+        createPOAPEventLoader(),
+        createPOAPTokenLoader(),
+        createPOAPAccountLoader(),
+        createPOAPTransferLoader(),
+    ] as DataLoader<unknown>[];
+```
+
 Good job! 🎈
 
-You've created your first loader!
+You've created your first loader! Now you can try it out locally.
 
 ### Notes on Loading
 
-You might have noticed that the GraphQL query we created orders the data by `lastTransactionTimestamp` and we extract the cursor using the same field:
+You might have noticed that the _GraphQL_ query we created orders the data by `lastTransactionTimestamp` and we extract the cursor using the same field:
 
 ```
 orderBy: lastTransactionTimestamp
@@ -420,121 +547,13 @@ orderBy: lastTransactionTimestamp
 return `${obj[obj.length - 1].lastTransactionTimestamp}`;
 ```
 
-This is not a coincidence. What you usually want to do is to figure out what field (and how) can you use to order the data and use as a cursor. This field needs to be unique too, otherwise
+This is not a coincidence. What you usually want to do is to figure out what field can you use (and how) to order the data and use as a cursor. This field needs to be unique too, otherwise
 you can miss some records.
 
-If you want to use a HTTP loader, take a look at the other loaders in this package.
+If you want to use a HTTP loader, take a look at the other loaders in this package and the base class. Everything has _jsdoc_ attached to it to help you understand the concepts.
 
 If you have any questions, feel free to ask in the #content-gateway channel on the Bankless DAO Discord server.
 
 ### Testing
 
-
-> 📕 **Note that** this section is a **work in progress**! Check back later to see a full example for testing.
-
-If you want to know whether your loader works properly without having to go through the build -> deploy -> check workflow you can write a unit test instead. We're using standard tools including [Jest](https://jestjs.io/) for unit testing and [Cypress](https://www.cypress.io/) for end-to-end testing. For integration testing we use [Supertest](https://www.npmjs.com/package/supertest).
-
-Let's take a look at how we can test the `Loader` we just created.
-
-The convention is to put the unit test next to the file but with a `.spec` infix. For example for `ExampleLoader.ts` we'll create `ExampleLoader.spec.ts`.
-
-Creating a test starts with describing it:
-
-> Note that no import is needed here
-
-```ts
-describe("Given an example loader", () => {});
-```
-
-Within the `describe` call we can add the actual tests using `it`:
-
-```ts
-describe("Given an example loader", () => {
-    it("When initialize is called Then it runs successfully", () => {});
-});
-```
-
-Now we can start testing.
-
-Let's see how we can write the test for `initialize`. We're going to use the stub client and the stub scheduler that we provide. We're also going to add a function that
-re-initializes the stub before each test:
-
-```ts
-import { exampleLoader } from "./ExampleLoader";
-import {
-    createStubClient,
-    StubClientObjects,
-} from "@banklessdao/content-gateway-sdk";
-import { createJobSchedulerStub, JobSchedulerStub } from "..";
-
-describe("Given an example loader", () => {
-    const loader = exampleLoader;
-
-    let clientStub: StubClientObjects;
-    let jobSchedulerStub: JobSchedulerStub;
-
-    beforeEach(() => {
-        clientStub = createStubClient();
-        jobSchedulerStub = createJobSchedulerStub();
-    });
-
-    //                                     async is only supported in `it` 👇
-    it("When initialize is called Then it runs successfully", async () => {
-        // we await the promise 👇
-        const result = await loader.initialize({
-            client: clientStub.client,
-            jobScheduler: jobSchedulerStub,
-        })(); // 👈 note the `()`. This means that we invoke the `TaskEither` to turn it into a `Promise<Either>`
-    });
-});
-```
-
-Now let's see how we can check what `initialize` did. Let's write some assertions:
-
-```ts
-import { isRight } from "fp-ts/lib/Either";
-
-it("When initialize is called Then it runs successfully", async () => {
-    const result = await loader.initialize({
-        client: clientStub.client,
-        jobScheduler: jobSchedulerStub,
-    })();
-
-    // Either is either left (an error) or right (a result)
-    // we check if the result is a right 👇
-    expect(isRight(result)).toBeTruthy();
-});
-```
-
-You can run the tests in `content-gateway-loader` by executing this command:
-
-```bash
-nx test content-gateway-loader
-```
-
-If you want your tests to be re-run automatically on every change use `--watch`:
-
-```bash
-nx test content-gateway-loader --watch
-```
-
-Now let's see how we can check whether `initialize` did anything at all...let's look at the stubs! 👀
-
-```ts
-it("When initialize is called Then it schedules a job", async () => {
-    await loader.initialize({
-        client: clientStub.client,
-        jobScheduler: jobSchedulerStub,
-    })();
-
-    expect(jobSchedulerStub.scheduledJobs[0].name).toEqual(loader.name);
-});
-```
-
-Well done! You've successfully unit tested `initialize`! 🎉
-
-### Some Notes on Testing
-
-Writing unit tests is useful if you want to make sure that your `Loader` works properly. This won't check your `Loader` end-to-end. The advantage of unit tests is that they are blazingly fast and if you keep the `--watch` on while you're working on them then you'll always know if something is broken.
-
-Writing integration tests (to see how this works end-to-end) is currently out of the scope of this guide. Check back later! 😎
+> 📗 This section is a Work in Progress. Check back later.
