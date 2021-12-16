@@ -2,7 +2,7 @@
 
 ## Development
 
-> 📙 A note about operating systems: this guide will work with Linux, macOS and WSL environments. Other environments are not supported. This means that you can still work on the codebase, but you'll have to figure out how to do all the stuff that's outlined below. 👇
+> 📙 A note about operating systems: this guide will work with Linux, macOS and WSL environments. Other environments are not supported. This means that you can still work on the codebase, but you'll have to figure out how to do all the stuff that's outlined below on your own. 👇
 
 Before you can start working on the codebase you'll need to install:
 
