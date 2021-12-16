@@ -531,6 +531,8 @@ export const createLoaders = (apiKeys: ApiKeys) =>
     ] as DataLoader<unknown>[];
 ```
 
+From this point the `JobScheduler` will take responsibility and will run your loader periodically.
+
 Good job! 🎈
 
 You've created your first loader! Now you can try it out locally.
