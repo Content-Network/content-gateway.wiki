@@ -23,3 +23,5 @@ These are always in a
 to highlight them.
 
 > 📗 If you're confused about some of the terms we use in the documentation please peruse the [Domain Glossary](Domain-Glossary) that explains the domain terms we use in this project.
+
+![Test](img/test.png)
