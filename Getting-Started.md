@@ -30,6 +30,7 @@ export CGL_PORT=3334                        # Will be used locally. On Heroku th
 export CGA_URL=http://localhost:${CGA_PORT} # This is necessary for the Loader even on Heroku.
 export GHOST_API_KEY="<ghost_api_key>"      # For the Bankless website.
 export YOUTUBE_API_KEY="<youtube_api_key>"  # For the Bankless podcast.
+export SNAPSHOT_SPACES="banklessvault.eth"  # To specify which snapshot spaces to include. Use commas to separate multiple spaces
 export PG_CGL_URL="<your_postgres_url>"       # The URL that points to your Postgres instance.
 
 
